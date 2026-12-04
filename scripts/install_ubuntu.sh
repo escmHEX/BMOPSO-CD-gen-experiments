@@ -359,6 +359,6 @@ fi
 cat <<EOF
 Setup complete.
 Use:
-  bash scripts/start_server_daemon_ubuntu.sh start --host 0.0.0.0
-  bash scripts/verify_install.py --base-url http://127.0.0.1:4173
+  .venv/bin/python server.py
+  .venv/bin/python scripts/verify_install.py --base-url http://127.0.0.1:4173
 EOF
