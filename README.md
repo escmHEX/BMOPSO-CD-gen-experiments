@@ -30,6 +30,11 @@ tiempos de inferencia. Los costos de la memoria corresponden al equipo descrito 
 
 ### 1. Clonar la rama `dev`
 
+En Windows, abre PowerShell en una carpeta de trabajo con ruta corta, por ejemplo `C:\src`, antes
+de clonar. Algunos archivos de Transformers quedan varios niveles por debajo de `baselines/venvs/`.
+Si `verify_install.py` indica que falta un archivo de Transformers en una ruta profunda, vuelve a
+clonar en una carpeta corta y ejecuta el instalador allí.
+
 ```bash
 git clone --branch dev --recurse-submodules https://github.com/escmHEX/BMOPSO-CD-gen-experiments.git
 cd BMOPSO-CD-gen-experiments
