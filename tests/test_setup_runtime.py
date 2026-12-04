@@ -200,7 +200,7 @@ class RuntimeSetupTests(unittest.TestCase):
         self.assertIn("size_vram", script)
         self.assertIn("100% CPU", script)
 
-    def test_windows_server_launchers_require_ollama_gpu_runtime(self):
+    def test_windows_setup_reserves_the_pinned_gpu_runtime_for_opt_in(self):
         for script_path in (
             Path("scripts/start_server.ps1"),
             Path("scripts/start_server_daemon_windows.ps1"),
@@ -209,7 +209,9 @@ class RuntimeSetupTests(unittest.TestCase):
             with self.subTest(script=str(script_path)):
                 script = script_path.read_text(encoding="utf-8")
                 self.assertIn('Join-Path $PSScriptRoot "ollama_runtime.ps1"', script)
-                self.assertIn("Ensure-OllamaGpuRuntime", script)
+                self.assertIn("[switch]$RequireNvidiaOllama", script)
+                self.assertRegex(script, r"if \(\$RequireNvidiaOllama\) \{\s+Ensure-OllamaGpuRuntime\b")
+                self.assertIn("Ensure-OllamaRuntime", script)
 
     def test_windows_daemon_stop_cleans_existing_portal_server_processes(self):
         script = Path("scripts/start_server_daemon_windows.ps1").read_text(encoding="utf-8")

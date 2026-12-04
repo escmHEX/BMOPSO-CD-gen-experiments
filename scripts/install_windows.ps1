@@ -3,7 +3,8 @@ param(
   [switch]$SkipPpdb,
   [switch]$SkipOllamaInstall,
   [switch]$SkipModelPull,
-  [switch]$SkipWarmup
+  [switch]$SkipWarmup,
+  [switch]$RequireNvidiaOllama
 )
 
 $ErrorActionPreference = "Stop"
@@ -70,6 +71,19 @@ function Install-Requirements([string]$Python, [string]$Requirements) {
     Fail "Requirements file not found: $Requirements"
   }
   Invoke-Checked "uv" @("pip", "install", "--python", $Python, "-r", $Requirements)
+}
+
+function Install-BaselineRequirements([string]$Python, [string]$Requirements) {
+  if (-not (Test-Path $Requirements)) {
+    Fail "Requirements file not found: $Requirements"
+  }
+  # The submodules pin Linux CUDA packages. The Windows PyTorch wheel provides its own runtime.
+  Get-Content -LiteralPath $Requirements |
+    Where-Object { $_ -notmatch '^\s*(?:nvidia-[-\w]+|triton)\s*==' } |
+    & uv pip install --python $Python -r -
+  if ($LASTEXITCODE -ne 0) {
+    Fail "Could not install Windows requirements from $Requirements"
+  }
 }
 
 function Install-SpacyModel([string]$Python) {
@@ -165,6 +179,10 @@ function Prepare-BinaryPpdbIndex([string]$BinaryPython) {
 }
 
 Ensure-Command "git" "Install Git for Windows and rerun."
+if ($RequireNvidiaOllama) {
+  Install-OllamaPinnedVersion -SkipInstall:$SkipOllamaInstall
+}
+Ensure-OllamaRuntime
 Ensure-Uv
 Invoke-Checked "uv" @("python", "install", "3.13")
 Sync-Submodules
@@ -178,7 +196,7 @@ Invoke-Checked "uv" @("pip", "install", "--python", $portalPython, "kaggle")
 foreach ($proposal in @("evolmd", "evolmd-mo", "mesap")) {
   Ensure-Venv "baselines\venvs\$proposal"
   $proposalPython = Python-InVenv "baselines\venvs\$proposal"
-  Install-Requirements $proposalPython "baselines\external\$proposal\requirements.txt"
+  Install-BaselineRequirements $proposalPython "baselines\external\$proposal\requirements.txt"
   if ($proposal -eq "evolmd-mo") {
     Install-SpacyModel $proposalPython
   }
@@ -193,7 +211,6 @@ Invoke-Checked $portalPython @("scripts\setup_runtime.py", "--write-comparator-c
 Prepare-Ppdb $portalPython
 Prepare-BinaryPpdbIndex $binaryPython
 
-Ensure-OllamaGpuRuntime -SkipInstall:$SkipOllamaInstall
 if (-not $SkipWarmup) {
   $warmupArgs = @("scripts\warmup_runtime.py")
   if ($SkipModelPull) {
@@ -201,8 +218,11 @@ if (-not $SkipWarmup) {
   }
   Invoke-Checked $portalPython $warmupArgs
 }
+if ($RequireNvidiaOllama) {
+  Ensure-OllamaGpuRuntime -SkipInstall
+}
 
 Write-Host "Setup complete."
 Write-Host "Use:"
-Write-Host "  .\scripts\start_server_daemon_windows.ps1 -Action Start -HostName 0.0.0.0"
+Write-Host "  .\.venv\Scripts\python.exe server.py"
 Write-Host "  .\.venv\Scripts\python.exe scripts\verify_install.py --base-url http://127.0.0.1:4173"

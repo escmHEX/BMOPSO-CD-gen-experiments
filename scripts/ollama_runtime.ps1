@@ -233,6 +233,7 @@ function Start-OllamaInstallerAndWait {
   $process = Start-Process `
     -FilePath $InstallerPath `
     -ArgumentList $Arguments `
+    -WindowStyle Hidden `
     -PassThru
   Wait-Process -Id $process.Id
   $process.Refresh()
@@ -316,6 +317,15 @@ function Start-OllamaServe {
   Start-Process -FilePath $ollama -ArgumentList @("serve") -WindowStyle Hidden | Out-Null
 }
 
+function Test-OllamaHttpReady {
+  try {
+    $tags = Invoke-RestMethod -Method Get -Uri "$OllamaHostUrl/api/tags" -TimeoutSec 5
+    return $null -ne $tags -and $null -ne $tags.PSObject.Properties["models"]
+  } catch {
+    return $false
+  }
+}
+
 function Wait-OllamaHttpReady {
   param(
     [int]$TimeoutSeconds = 60
@@ -323,15 +333,28 @@ function Wait-OllamaHttpReady {
 
   $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
   do {
-    try {
-      Invoke-RestMethod -Method Get -Uri "$OllamaHostUrl/api/tags" -TimeoutSec 5 | Out-Null
+    if (Test-OllamaHttpReady) {
       return
-    } catch {
-      Start-Sleep -Seconds 1
     }
+    Start-Sleep -Seconds 1
   } while ((Get-Date) -lt $deadline)
 
   throw "Ollama did not become ready at $OllamaHostUrl within $TimeoutSeconds seconds. Check $(Get-OllamaLogPath)."
+}
+
+function Ensure-OllamaRuntime {
+  $ollama = Get-OllamaCommandPath
+  if (-not $ollama) {
+    throw "Ollama CLI was not found. Install Ollama from https://ollama.com/download/windows, then open a new PowerShell session."
+  }
+
+  $env:Path = "$(Split-Path -Parent $ollama);$env:Path"
+  $env:OLLAMA_HOST = $OllamaHost
+  if (Test-OllamaHttpReady) {
+    return
+  }
+  Start-Process -FilePath $ollama -ArgumentList @("serve") -WindowStyle Hidden | Out-Null
+  Wait-OllamaHttpReady
 }
 
 function Invoke-OllamaWarmup {

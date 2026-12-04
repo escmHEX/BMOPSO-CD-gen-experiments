@@ -2,7 +2,8 @@ param(
   [string]$HostName = "127.0.0.1",
   [int]$Port = 4173,
   [string]$LmStudio = "http://127.0.0.1:11434",
-  [string]$VenvPath = ".venv"
+  [string]$VenvPath = ".venv",
+  [switch]$RequireNvidiaOllama
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,6 +27,10 @@ if (Test-Path $LocalComparatorConfig) {
   $env:COMPARATOR_CONFIG_PATH = $LocalComparatorConfig
 }
 
-Ensure-OllamaGpuRuntime
+if ($RequireNvidiaOllama) {
+  Ensure-OllamaGpuRuntime
+} elseif ($LmStudio -eq $OllamaHostUrl) {
+  Ensure-OllamaRuntime
+}
 
 & $VenvPython $Server --host $HostName --port $Port --lm-studio $LmStudio

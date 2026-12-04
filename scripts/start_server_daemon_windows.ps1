@@ -6,7 +6,8 @@ param(
   [string]$LmStudio = "http://127.0.0.1:11434",
   [string]$VenvPath = ".venv",
   [string]$TaskName = "BMOPSO-CD Experiments Portal",
-  [switch]$InternalRun
+  [switch]$InternalRun,
+  [switch]$RequireNvidiaOllama
 )
 
 $ErrorActionPreference = "Stop"
@@ -108,7 +109,11 @@ if ($InternalRun) {
   New-Item -ItemType Directory -Force -Path $DaemonDir | Out-Null
   Set-Location $Root
   $env:COMPARATOR_CONFIG_PATH = $Config
-  Ensure-OllamaGpuRuntime
+  if ($RequireNvidiaOllama) {
+    Ensure-OllamaGpuRuntime
+  } elseif ($LmStudio -eq $OllamaHostUrl) {
+    Ensure-OllamaRuntime
+  }
   Write-Host "Starting portal backend at http://${HostName}:$Port"
   Start-PortalBackend
   exit 0
@@ -123,7 +128,8 @@ function Register-PortalTask {
   $escapedLmStudio = Escape-SingleQuoted $LmStudio
   $escapedVenv = Escape-SingleQuoted $VenvPath
   $escapedLog = Escape-SingleQuoted $LogFile
-  $command = "& '$escapedScript' -InternalRun -HostName '$escapedHost' -Port $Port -LmStudio '$escapedLmStudio' -VenvPath '$escapedVenv' *>> '$escapedLog'"
+  $gpuOption = if ($RequireNvidiaOllama) { " -RequireNvidiaOllama" } else { "" }
+  $command = "& '$escapedScript' -InternalRun -HostName '$escapedHost' -Port $Port -LmStudio '$escapedLmStudio' -VenvPath '$escapedVenv'$gpuOption *>> '$escapedLog'"
   $argument = "-NoProfile -ExecutionPolicy Bypass -Command `$ErrorActionPreference='Stop'; $command"
   $taskAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $argument
   $settings = New-ScheduledTaskSettingsSet `
