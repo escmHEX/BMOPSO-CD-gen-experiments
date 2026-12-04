@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -10,6 +11,16 @@ from unittest.mock import Mock, patch
 
 import server
 from baselines import comparator as comparator_module
+
+
+def mock_windows_subprocess_flags():
+    return patch.multiple(
+        subprocess,
+        create=True,
+        CREATE_NO_WINDOW=0x08000000,
+        STARTF_USESHOWWINDOW=1,
+        STARTUPINFO=lambda: SimpleNamespace(dwFlags=0, wShowWindow=1),
+    )
 
 
 class FakeTcpServer:
@@ -95,19 +106,21 @@ class ToolPortalRestartTests(unittest.TestCase):
         self.assertIn(server.PORTAL_SKIP_PORT_RELEASE_FLAG, command)
 
     def test_restart_command_prefers_windowless_server_on_windows(self):
+        root = Path("C:/portal")
+        python = root / ".venv" / "Scripts" / "python.exe"
         with patch.object(server.sys, "platform", "win32"), patch.object(
             server.sys,
             "executable",
-            r"C:\portal\.venv\Scripts\python.exe",
+            str(python),
         ), patch.object(server.Path, "exists", return_value=True):
             command = server.build_portal_restart_command(
-                root=Path("C:/portal"),
+                root=root,
                 host="127.0.0.1",
                 port=4173,
                 lm_studio_base="http://127.0.0.1:1234",
             )
 
-        self.assertEqual(command[0], r"C:\portal\.venv\Scripts\pythonw.exe")
+        self.assertEqual(command[0], str(python.with_name("pythonw.exe")))
 
     def test_restart_command_prefers_project_venv_when_current_python_is_global(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -413,20 +426,23 @@ class ToolPortalRestartTests(unittest.TestCase):
         self.assertEqual(sent, [(404, {"error": "Run not found."})])
 
     def test_restart_helper_prefers_windowless_python_on_windows(self):
+        cwd = Path("C:/portal")
+        python = cwd / ".venv" / "Scripts" / "python.exe"
+        command = [str(python), "server.py"]
         with patch.object(server.sys, "platform", "win32"), patch.object(
             server.sys,
             "executable",
-            r"C:\portal\.venv\Scripts\python.exe",
+            str(python),
         ), patch.object(server.Path, "exists", return_value=True):
             helper_command = server.build_portal_restart_helper_command(
-                command=[r"C:\portal\.venv\Scripts\python.exe", "server.py"],
-                cwd=Path("C:/portal"),
+                command=command,
+                cwd=cwd,
                 parent_pid=1234,
                 delay_seconds=0,
             )
 
-        self.assertEqual(helper_command[0], r"C:\portal\.venv\Scripts\pythonw.exe")
-        self.assertEqual(json.loads(helper_command[4]), [r"C:\portal\.venv\Scripts\python.exe", "server.py"])
+        self.assertEqual(helper_command[0], str(python.with_name("pythonw.exe")))
+        self.assertEqual(json.loads(helper_command[4]), command)
         self.assertEqual(helper_command[-2:], ["127.0.0.1", "4173"])
 
     def test_current_systemd_user_service_matches_current_main_pid(self):
@@ -465,11 +481,10 @@ class ToolPortalRestartTests(unittest.TestCase):
         self.assertEqual(command[-2:], ["0.2", "bmopso-cd-experiments.service"])
 
     def test_hidden_subprocess_kwargs_avoid_windows_console_creation(self):
-        with patch.object(server.sys, "platform", "win32"):
+        with patch.object(server.sys, "platform", "win32"), mock_windows_subprocess_flags():
             kwargs = server.hidden_subprocess_kwargs()
 
-        self.assertIn("creationflags", kwargs)
-        self.assertTrue(kwargs["creationflags"] & getattr(server.subprocess, "CREATE_NO_WINDOW", 0))
+            self.assertTrue(kwargs["creationflags"] & subprocess.CREATE_NO_WINDOW)
         self.assertIn("startupinfo", kwargs)
 
     def test_tool_portal_html_marker_is_accepted(self):
@@ -479,13 +494,14 @@ class ToolPortalRestartTests(unittest.TestCase):
     def test_schedule_restart_launches_helper_and_exits_current_process(self):
         calls = []
         exits = []
+        cwd = Path("C:/portal")
 
         def fake_launcher(command, **kwargs):
             calls.append((command, kwargs))
 
         thread = server.schedule_portal_restart(
             command=["python", "server.py"],
-            cwd=Path("C:/portal"),
+            cwd=cwd,
             delay_seconds=0,
             launcher=fake_launcher,
             terminator=lambda code: exits.append(code),
@@ -499,8 +515,8 @@ class ToolPortalRestartTests(unittest.TestCase):
         self.assertIn("-c", helper_command)
         self.assertIn("9876", helper_command)
         self.assertIn('["python", "server.py"]', helper_command)
-        self.assertIn("C:\\portal", helper_command)
-        self.assertEqual(calls[0][1]["cwd"], "C:\\portal")
+        self.assertIn(str(cwd), helper_command)
+        self.assertEqual(calls[0][1]["cwd"], str(cwd))
         self.assertEqual(exits, [0])
 
     def test_restart_endpoint_uses_systemd_when_current_process_is_user_service(self):
@@ -625,11 +641,10 @@ class ToolPortalRestartTests(unittest.TestCase):
         terminate_direct.assert_called_once_with(1234)
 
     def test_comparator_subprocess_kwargs_avoid_windows_console_creation(self):
-        with patch.object(comparator_module.sys, "platform", "win32"):
+        with patch.object(comparator_module.sys, "platform", "win32"), mock_windows_subprocess_flags():
             kwargs = comparator_module.hidden_subprocess_kwargs()
 
-        self.assertIn("creationflags", kwargs)
-        self.assertTrue(kwargs["creationflags"] & getattr(comparator_module.subprocess, "CREATE_NO_WINDOW", 0))
+            self.assertTrue(kwargs["creationflags"] & subprocess.CREATE_NO_WINDOW)
         self.assertIn("startupinfo", kwargs)
 
     def test_comparator_dependency_check_uses_hidden_subprocess_kwargs(self):
@@ -652,12 +667,11 @@ class ToolPortalRestartTests(unittest.TestCase):
             comparator_module.subprocess,
             "run",
             return_value=completed,
-        ) as run:
+        ) as run, mock_windows_subprocess_flags():
             status = comparator_module.check_proposal_dependencies(Path("."), proposal)
+            self.assertTrue(run.call_args.kwargs["creationflags"] & subprocess.CREATE_NO_WINDOW)
 
         self.assertTrue(status["ok"])
-        self.assertIn("creationflags", run.call_args.kwargs)
-        self.assertTrue(run.call_args.kwargs["creationflags"] & getattr(comparator_module.subprocess, "CREATE_NO_WINDOW", 0))
 
 
 if __name__ == "__main__":
