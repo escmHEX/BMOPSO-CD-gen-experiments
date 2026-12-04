@@ -7,6 +7,16 @@ modelo. En BMOPSO-CD, sus partes principales son el rol de quien escribe, el tem
 SBERT representa cada texto con un vector para comparar su significado. La **fidelidad** mide la similitud
 con la referencia. La **diversidad** mide cuánto se diferencian los resultados entre sí.
 
+## Vista del portal
+
+**Comparador de propuestas**
+
+![Comparador de propuestas con el texto de referencia y el presupuesto de la primera corrida](capturas/comparador-propuestas.png)
+
+**Calculadora SBERT**
+
+![Calculadora SBERT con dos frases y sus resultados de similitud y distancia coseno](capturas/calculadora-sbert.png)
+
 ## Qué hace cada herramienta
 
 | Herramienta del menú | Qué hace | Cuándo usarla |
