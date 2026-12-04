@@ -16,16 +16,15 @@ puntuaciones ligeramente diferentes para las mismas frases.
 
 ## Ejecución local
 
-Inicia un servidor HTTP en esta carpeta.
+En Ubuntu, ejecuta este comando en Bash desde la carpeta de la calculadora.
 
 ```bash
 python -m http.server 4174 --bind 127.0.0.1
 ```
 
-Abre [la calculadora](http://127.0.0.1:4174/) y pega un texto en cada campo.
-
-En Windows, `py -m http.server 4174 --bind 127.0.0.1` es equivalente. Con el portal ya
-iniciado, también puedes abrir `http://127.0.0.1:4173/SBERT/Calculator/`.
+En Windows, ejecuta `py -m http.server 4174 --bind 127.0.0.1` en PowerShell desde esa carpeta.
+Abre [la calculadora](http://127.0.0.1:4174/) y pega un texto en cada campo. Si el portal ya
+está abierto, puedes usar [la calculadora desde el mismo servidor](http://127.0.0.1:4173/SBERT/Calculator/).
 
 La primera ejecución descarga Transformers.js 4.2.0 desde jsDelivr y el modelo ONNX seleccionado
 desde Hugging Face. Requiere conexión a Internet. Para abrir la calculadora independiente basta

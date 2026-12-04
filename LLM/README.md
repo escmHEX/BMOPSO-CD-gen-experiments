@@ -4,7 +4,7 @@ Completa la [instalación y verificación](../README.md#instalación) y abre el
 [portal local](http://127.0.0.1:4173/LLM/). El **texto de referencia** es el mensaje con el que se
 comparan los resultados. Una **plantilla** es la instrucción que se rellena antes de enviarla al
 modelo. En BMOPSO-CD, sus partes principales son el rol de quien escribe, el tema y la acción.
-SBERT convierte cada texto en números para comparar su significado. La **fidelidad** mide la similitud
+SBERT representa cada texto con un vector para comparar su significado. La **fidelidad** mide la similitud
 con la referencia. La **diversidad** mide cuánto se diferencian los resultados entre sí.
 
 ## Qué hace cada herramienta
@@ -24,13 +24,14 @@ con la referencia. La **diversidad** mide cuánto se diferencian los resultados 
 
 1. Abre **Comparador de propuestas** y selecciona un **Texto de referencia guardado**. Puedes usar
    `Diego, EVOLMD-MO - Ref. 3`.
-2. En **Catálogo de propuestas**, deja seleccionada solo una instancia de **Binary MOPSO-CD**.
+2. En **Catálogo de propuestas**, selecciona una sola instancia de **Binary MOPSO-CD**.
 3. Elige `llama3.1:8b` en **Modelo Ollama**. Binary también usa `gemma4:e4b` para seleccionar frases
    clave en su configuración predeterminada. Fija **N individuos** en `2`, **Generaciones / iteraciones**
    en `1` y **K repeticiones** en `1`.
-4. Pulsa **Ejecutar comparación**. Cuando termine, mira **Resumen por propuesta** y usa
-   **Descargar datos** para guardar las salidas. Para volver a verla, pega su identificador en
-   **Reanudar Run ID** y pulsa **Reanudar corrida**.
+4. Desmarca **Actualizar repos antes de ejecutar** y pulsa **Ejecutar comparación**.
+   Cuando termine, mira **Resumen por propuesta** y usa
+   **Descargar datos** para guardar las salidas. Para consultar una corrida por su identificador,
+   pégalo en **Reanudar Run ID** y pulsa **Reanudar corrida**.
 
 ## Comparación final de la memoria
 
@@ -46,11 +47,11 @@ con la referencia. La **diversidad** mide cuánto se diferencian los resultados 
    La opción `Default - action center SMB` carga otra variante de la referencia 3.
 
 2. Para seguir el diseño del §4.5, crea una corrida independiente por texto con **Binary MOPSO-CD**,
-   **EVOLMD** y **EVOLMD-MO**, `N = 100`, `G = 100` y **K repeticiones** = `3`. **Top K tabla**
-   controla cuántos resultados se muestran. MESAP se ofrece para exploración adicional.
+   **EVOLMD** y **EVOLMD-MO**. Fija **N individuos** en `100`, **Generaciones / iteraciones** en
+   `100` y **K repeticiones** en `3`. **Top K tabla** controla cuántos resultados se muestran.
 3. En **Configurar instancia** de Binary, comprueba que `experiment.frozen_components` contiene
-   solo `role` (condición **CT_A**) y deja desmarcado **Sin enrutamiento (heuristicas base)**.
-   Comprueba que las opciones `router.heuristics.*` conserven sus valores `true` de
+   solo `role` (condición **CT_A**). Deja desmarcado **Sin enrutamiento (heuristicas base)** y
+   conserva los valores `true` de `router.heuristics.*` en
    `configs/default.yaml`.
    Usa los valores de `mopso` de la Tabla 4.7 de la memoria (`alpha: 0.3`,
    `c1: 1.25`, `c2: 1.75`, `archive_multiplier: 0.7`, `leader_tournament_size: 5`,
@@ -75,17 +76,19 @@ identificadores. Para recuperar los textos, accede a la plataforma de origen. So
 publicaciones que sigan disponibles.
 
 Si tienes los textos recuperados en `corpus.csv` con encabezados `tweetId,texto`, puedes preparar
-un TSV desde ese archivo local. Los siguientes comandos se ejecutan desde la raíz del repositorio.
+un TSV desde la raíz del repositorio.
+
+**Ubuntu, en Bash**
 
 ```bash
-# Ubuntu
 uv pip install --python .venv/bin/python -r requirements.dataset.txt
 .venv/bin/python scripts/build_lamsal_covid_corpus.py --filtered --quality --format tsv \
   --cache-only --cache-source corpus.csv --output corpus.tsv
 ```
 
+**Windows, en PowerShell**
+
 ```powershell
-# Windows
 uv pip install --python .\.venv\Scripts\python.exe -r requirements.dataset.txt
 .\.venv\Scripts\python.exe scripts\build_lamsal_covid_corpus.py --filtered --quality --format tsv `
   --cache-only --cache-source corpus.csv --output corpus.tsv

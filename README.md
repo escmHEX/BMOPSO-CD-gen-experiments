@@ -1,16 +1,15 @@
 # Experimentos BMOPSO-CD
 
-Portal local de la memoria para estudiar los componentes de BMOPSO-CD y comparar propuestas con el mismo
-texto de referencia. El portal prepara las ejecuciones, llama a los programas de cada propuesta y reúne
-sus salidas y métricas. El [repositorio BMOPSO-CD](https://github.com/escmHEX/BMOPSO-CD/tree/dev)
-contiene el optimizador y su CLI para ejecutar o modificar el algoritmo directamente.
-La [guía de uso](LLM/README.md) describe las herramientas y las corridas de la memoria.
+Portal local para explorar los componentes de BMOPSO-CD y comparar distintas propuestas con el mismo
+texto de referencia. El portal ejecuta cada propuesta y reúne sus resultados. La
+[guía de uso](LLM/README.md) describe las herramientas y los experimentos de la memoria. El
+[repositorio BMOPSO-CD](https://github.com/escmHEX/BMOPSO-CD/tree/dev) contiene el optimizador y su CLI.
 
 ## Requisitos
 
-Usa **Ubuntu 24.04 LTS x86-64** o **Windows x86-64 con PowerShell**. El instalador prepara
-**Python 3.13** para el servidor y los comparadores. El navegador ejecuta la interfaz en
-HTML, CSS y JavaScript.
+Usa **Ubuntu 24.04 LTS x86-64** o **Windows x86-64**. Ejecuta los comandos en Bash en Ubuntu y en
+PowerShell en Windows. El instalador prepara **Python 3.13** para el servidor y los comparadores.
+La interfaz usa HTML, CSS y JavaScript.
 
 | Dependencia | Para qué se usa | Cómo se obtiene |
 | --- | --- | --- |
@@ -30,10 +29,9 @@ tiempos de inferencia.
 
 ### 1. Clonar la rama `dev`
 
-En Windows, abre PowerShell en una carpeta de trabajo con ruta corta, por ejemplo `C:\src`, antes
-de clonar. Algunos archivos de Transformers quedan varios niveles por debajo de `baselines/venvs/`.
-Si `verify_install.py` indica que falta un archivo de Transformers en una ruta profunda, vuelve a
-clonar en una carpeta corta y ejecuta el instalador allí.
+En Windows, instala [Ollama 0.40.21](https://github.com/ollama/ollama/releases/tag/v0.40.21) antes
+de abrir PowerShell. Clona en una carpeta de ruta corta, como `C:\src`, para evitar que las rutas
+largas de Transformers impidan completar la instalación.
 
 ```bash
 git clone --branch dev --recurse-submodules https://github.com/escmHEX/BMOPSO-CD-gen-experiments.git
@@ -54,15 +52,13 @@ Para que el instalador descargue
 **Generate New Token** y copia el token. Configura `KAGGLE_API_TOKEN` en la misma terminal en la que vas
 a ejecutar el instalador.
 
-En Ubuntu, escribe `read -r -s -p 'Token de Kaggle: ' KAGGLE_API_TOKEN`, pega el token cuando se
-solicite y luego ejecuta `export KAGGLE_API_TOKEN`. En PowerShell 7 o posterior, usa
-`$env:KAGGLE_API_TOKEN = Read-Host 'Token de Kaggle' -MaskInput`.
+En Ubuntu, ejecuta en Bash `read -r -s -p 'Token de Kaggle: ' KAGGLE_API_TOKEN`, pega el token y
+luego ejecuta `export KAGGLE_API_TOKEN`. En Windows, si usas PowerShell 7 o posterior, ejecuta
+`$env:KAGGLE_API_TOKEN = Read-Host 'Token de Kaggle' -MaskInput` y pega el token.
 
-En Windows PowerShell 5.1, guarda el token como único contenido del archivo `access_token` en
-`%USERPROFILE%\.kaggle\`. La misma opción funciona con `~/.kaggle/access_token` en Ubuntu.
-Sigue la
-[guía de autenticación de Kaggle](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication)
-y guarda el token fuera del repositorio.
+Con PowerShell 5.1, guarda el token como único contenido de `%USERPROFILE%\.kaggle\access_token`.
+También puedes usar un archivo en Ubuntu, en `~/.kaggle/access_token`. Consulta las demás opciones
+en la [guía de autenticación de Kaggle](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication).
 
 **Descarga manual**
 
@@ -72,7 +68,7 @@ Extrae `ppdb-2.0-s-all` del
 y déjalo en `data/external/ppdb/ppdb-2.0-s-all`, sin extensión adicional.
 
 La descarga directa de Kaggle puede devolver `HTTP 404` en WSL. Para descargar y extraer el ZIP,
-ejecuta estos comandos desde la raíz del clon.
+ejecuta estos comandos en Bash desde la raíz del repositorio.
 
 ```bash
 mkdir -p data/external/ppdb
@@ -88,20 +84,19 @@ archivo local. El índice JSON para las pruebas de turbulencia del portal viene 
 
 **Ubuntu**
 
+Ejecuta el instalador en Bash.
+
 ```bash
 bash scripts/install_ubuntu.sh
 ```
 
-Si la cuenta no dispone de `sudo`, usa `bash scripts/install_ubuntu.sh --no-sudo`. Debes poder ejecutar
-`git` y `curl`. Si Ollama falta, el script lo instala en `.local/ollama` y prepara
-`.local/ollama-models/` para los pesos. Con una instalación estándar de Ollama, puedes iniciarlo con
-`ollama serve` si el servicio local todavía no responde.
+Si tu cuenta no tiene `sudo`, usa `bash scripts/install_ubuntu.sh --no-sudo`. Si falta Ollama,
+el instalador usa `.local/ollama` para la aplicación y `.local/ollama-models/` para los modelos.
+Si ya instalaste Ollama y el servicio no responde, inícialo con `ollama serve`.
 
-**Windows PowerShell**
+**Windows**
 
-Instala [Ollama 0.40.21 para Windows](https://github.com/ollama/ollama/releases/tag/v0.40.21) y abre
-una terminal nueva. Si `gemma4:e4b` devuelve `HTTP 500` con Ollama `0.30.10`, actualiza Ollama y
-reinicia el servicio. El instalador del portal reutiliza el servidor local o ejecuta `ollama serve`.
+Ejecuta el instalador en PowerShell. Si configuraste `KAGGLE_API_TOKEN`, usa la misma sesión.
 
 ```powershell
 .\scripts\install_windows.ps1
@@ -111,37 +106,40 @@ Si PowerShell bloquea scripts locales, usa la política aprobada para tu equipo.
 habilitar scripts únicamente para ese proceso, el comando es
 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1`.
 
-En ambos sistemas se crea `.venv` para el portal y `baselines/venvs/` para los comparadores. Se genera
-`baselines/comparator_config.local.json`, con las rutas de cada ejecutable. La preparación normal
-descarga los modelos Ollama `llama3`, `llama3.1:8b` y `gemma4:e4b` y los recursos Python usados por los
-distintos módulos. `llama3` es el modelo inicial del comparador y `llama3.1:8b` y `gemma4:e4b` se usan en
-el enrutamiento de BMOPSO-CD. Usa `ollama list` para comprobar las etiquetas si gestionas los modelos a
-mano.
+Si `gemma4:e4b` devuelve `HTTP 500` con Ollama `0.30.10`, actualiza Ollama y reinicia el servicio.
+
+El instalador crea los entornos del portal y de los comparadores. También descarga los recursos de
+Python y los modelos de Ollama `llama3`, `llama3.1:8b` y `gemma4:e4b`. Si gestionas los modelos
+a mano, comprueba las etiquetas con `ollama list`.
 
 ### 4. Abrir y verificar el portal
 
 Inicia el servidor desde la raíz del repositorio y deja esa terminal abierta.
 
+En Ubuntu, usa Bash.
+
 ```bash
-# Ubuntu
 .venv/bin/python server.py
 ```
 
+En Windows, usa PowerShell.
+
 ```powershell
-# Windows
 .\.venv\Scripts\python.exe server.py
 ```
 
-Abre [http://127.0.0.1:4173/LLM/](http://127.0.0.1:4173/LLM/). En otra terminal, desde la misma carpeta,
-verifica el entorno.
+Abre el [portal local](http://127.0.0.1:4173/LLM/). Para verificar el entorno, abre otra terminal
+en la misma carpeta y ejecuta el comando para tu sistema.
+
+**Ubuntu, en Bash**
 
 ```bash
-# Ubuntu
 .venv/bin/python scripts/verify_install.py --base-url http://127.0.0.1:4173
 ```
 
+**Windows, en PowerShell**
+
 ```powershell
-# Windows
 .\.venv\Scripts\python.exe scripts\verify_install.py --base-url http://127.0.0.1:4173
 ```
 
@@ -161,13 +159,13 @@ referencias.
 
 - Para un puerto alternativo, añade `--port 4174` al comando `server.py` y ajusta `--base-url` en la
   verificación.
-- Si ya descargaste modelos, `--skip-model-pull` en Ubuntu y `-SkipModelPull` en Windows evitan repetir
-  esa etapa. `--skip-warmup` / `-SkipWarmup` difieren también las descargas y las cargas de los modelos
-  Python. `--skip-ppdb` / `-SkipPpdb` omiten la preparación de PPDB local, necesaria para validar el
-  comparador Binary con el recurso completo.
+- Usa `--skip-model-pull` en Ubuntu o `-SkipModelPull` en Windows para omitir la descarga de los
+  modelos de Ollama. `--skip-warmup` y `-SkipWarmup` posponen también la descarga y carga inicial
+  de los modelos de Python. `--skip-ppdb` y `-SkipPpdb` omiten la preparación de PPDB local.
 - Si prefieres un servicio de usuario, `bash scripts/start_server_daemon_ubuntu.sh start` usa
   `systemd --user` cuando está disponible. Con `--nohup` puedes iniciarlo en segundo plano sin `systemd`.
-  En Windows, `.\scripts\start_server_daemon_windows.ps1 -Action Start` usa el Programador de tareas.
+  En Windows, ejecuta `.\scripts\start_server_daemon_windows.ps1 -Action Start` en PowerShell
+  para iniciarlo con el Programador de tareas.
   Los mensajes de diagnóstico quedan en `runs/server-daemon/`.
 - En Windows, `-RequireNvidiaOllama` activa la ruta especializada de CUDA para Ollama `0.30.10` y
   puede sustituir una instalación existente. Combínala con `-SkipOllamaInstall` para exigir que esa
