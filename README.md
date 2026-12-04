@@ -92,7 +92,7 @@ bash scripts/install_ubuntu.sh
 
 Si tu cuenta no tiene `sudo`, usa `bash scripts/install_ubuntu.sh --no-sudo`. Si falta Ollama,
 el instalador usa `.local/ollama` para la aplicación y `.local/ollama-models/` para los modelos.
-Si ya instalaste Ollama y el servicio no responde, inícialo con `ollama serve`.
+Si Ollama está instalado en el sistema y el servicio no responde, inícialo con `ollama serve`.
 
 **Windows**
 
@@ -160,8 +160,12 @@ referencias.
 - Para un puerto alternativo, añade `--port 4174` al comando `server.py` y ajusta `--base-url` en la
   verificación.
 - Usa `--skip-model-pull` en Ubuntu o `-SkipModelPull` en Windows para omitir la descarga de los
-  modelos de Ollama. `--skip-warmup` y `-SkipWarmup` posponen también la descarga y carga inicial
-  de los modelos de Python. `--skip-ppdb` y `-SkipPpdb` omiten la preparación de PPDB local.
+  modelos de Ollama. `--skip-warmup` y `-SkipWarmup` omiten la precarga, incluidos los modelos de
+  Ollama. El diagnóstico de Ubuntu puede descargar SBERT durante la instalación.
+  `--skip-ppdb` y `-SkipPpdb` omiten la preparación de PPDB local.
+- Si el instalador dejó Ollama en `.local/ollama` y el servicio ya no responde, ejecuta
+  `OLLAMA_MODELS="$PWD/.local/ollama-models" .local/ollama/bin/ollama serve` en Bash, desde la raíz
+  del repositorio. Para listar los modelos de esta instalación, usa `.local/ollama/bin/ollama list`.
 - Si prefieres un servicio de usuario, `bash scripts/start_server_daemon_ubuntu.sh start` usa
   `systemd --user` cuando está disponible. Con `--nohup` puedes iniciarlo en segundo plano sin `systemd`.
   En Windows, ejecuta `.\scripts\start_server_daemon_windows.ps1 -Action Start` en PowerShell
