@@ -20,9 +20,6 @@ con la referencia. La **diversidad** mide cuánto se diferencian los resultados 
 | Obtención de texto de referencia | Agrupa textos parecidos de un archivo TSV y elige una muestra de representantes variados. | Prepara nuevas referencias de prueba y guárdalas para seleccionarlas en otras herramientas. |
 | Calculadora SBERT | Mide la similitud y distancia entre dos textos a partir de su significado. | Pega dos frases para ver cómo las compara SBERT e inspeccionar los vectores que usó. |
 
-Si quieres comprobar SBERT primero, abre **Calculadora SBERT** y compara dos frases en inglés.
-Si quieres ejecutar el optimizador completo, empieza por la siguiente prueba.
-
 ## Primera corrida en el comparador
 
 1. Abre **Comparador de propuestas** y selecciona un **Texto de referencia guardado**. Puedes usar
@@ -46,8 +43,7 @@ Si quieres ejecutar el optimizador completo, empieza por la siguiente prueba.
    | 2 | `Diego, EVOLMD-MO - Ref. 1` | `diego-evolmd-mo-ref-1` |
    | 3 | `Diego, EVOLMD-MO - Ref. 3` | `diego-evolmd-mo-ref-3` |
 
-   Para la tercera referencia elige `Diego, EVOLMD-MO - Ref. 3`, que conserva la redacción de
-   la memoria, incluida la errata `udpated`. `Default - action center SMB` contiene una variante.
+   La opción `Default - action center SMB` carga otra variante de la referencia 3.
 
 2. Para seguir el diseño del §4.5, crea una corrida independiente por texto con **Binary MOPSO-CD**,
    **EVOLMD** y **EVOLMD-MO**, `N = 100`, `G = 100` y **K repeticiones** = `3`. **Top K tabla**
@@ -56,7 +52,7 @@ Si quieres ejecutar el optimizador completo, empieza por la siguiente prueba.
    solo `role` (condición **CT_A**) y deja desmarcado **Sin enrutamiento (heuristicas base)**.
    Comprueba que las opciones `router.heuristics.*` conserven sus valores `true` de
    `configs/default.yaml`.
-   Los valores de `mopso` de ese archivo coinciden con la Tabla 4.7 de la memoria (`alpha: 0.3`,
+   Usa los valores de `mopso` de la Tabla 4.7 de la memoria (`alpha: 0.3`,
    `c1: 1.25`, `c2: 1.75`, `archive_multiplier: 0.7`, `leader_tournament_size: 5`,
    `omega_max: 0.9`, `omega_min: 0.4`, `p_tur_max: 0.08`, `p_tur_min: 0.02`).
 4. Usa el modo **Comparación justa (secuencial)** al analizar costos. Desactiva **Actualizar repos
@@ -75,8 +71,8 @@ ruta predeterminada es `data/external/covid19_tweets/hydrated/10k_data.tsv`. Pue
 en el formulario.
 
 El [corpus COVID-19 de Lamsal en IEEE DataPort](https://doi.org/10.21227/781w-ef42) publica
-identificadores. Recuperar sus textos requiere acceso propio a la plataforma de origen y depende de la
-disponibilidad de cada publicación. Las pruebas de instalación usan las referencias ya incluidas.
+identificadores. Para recuperar los textos, accede a la plataforma de origen. Solo podrás obtener las
+publicaciones que sigan disponibles.
 
 Si tienes los textos recuperados en `corpus.csv` con encabezados `tweetId,texto`, puedes preparar
 un TSV desde ese archivo local. Los siguientes comandos se ejecutan desde la raíz del repositorio.
@@ -146,12 +142,11 @@ con `all-MiniLM-L6-v2` o `thenlper/gte-small`.
 | `F1` | Similitud coseno del texto generado con la referencia |
 | `F2` | Distancia coseno promedio a las demás soluciones. **Base diversidad F2** permite usar los textos generados o los prompts. |
 
-El portal señala las soluciones no dominadas al maximizar ambos objetivos. Esta prueba
-también muestra estimaciones basadas en el tiempo promedio medido. Para ver tiempos de
-ejecuciones reales de los otros métodos, usa el **Comparador de propuestas**. La
-estimación para EVOLMD-MO
-considera Init Agent y Data Agent por solución y una probabilidad de mutación de `0.05`.
-Para MESAP considera 3 llamadas por solución y un sobrecosto temporal de `18 %`.
+La tabla marca las soluciones no dominadas al maximizar ambos objetivos. Los costos se estiman
+a partir del tiempo promedio de generación. Para EVOLMD-MO se consideran Init Agent y Data Agent
+por solución y una probabilidad de mutación de `0.05`. Para MESAP se consideran tres llamadas por
+solución y un sobrecosto temporal de `18 %`. El **Comparador de propuestas** muestra los tiempos
+de ejecución de cada método.
 
 ### Comparador de propuestas
 

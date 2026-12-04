@@ -8,10 +8,9 @@ La [guía de uso](LLM/README.md) describe las herramientas y las corridas de la 
 
 ## Requisitos
 
-Los instaladores preparan **Python 3.13**. Los entornos cubiertos son **Ubuntu 24.04 LTS x86-64**
-y **Windows x86-64 con PowerShell**. La instalación completa en macOS y ARM queda sin verificar.
-El servidor y los adaptadores están escritos en Python. El servidor sirve directamente la
-interfaz HTML, CSS y JavaScript que se abre en el navegador.
+Usa **Ubuntu 24.04 LTS x86-64** o **Windows x86-64 con PowerShell**. El instalador prepara
+**Python 3.13** para el servidor y los comparadores. El navegador ejecuta la interfaz en
+HTML, CSS y JavaScript.
 
 | Dependencia | Para qué se usa | Cómo se obtiene |
 | --- | --- | --- |
@@ -25,7 +24,7 @@ interfaz HTML, CSS y JavaScript que se abre en el navegador.
 Se necesita Internet para clonar repositorios y descargar paquetes, modelos y datos. La descarga
 comprimida de PPDB ocupa unos 585 MB y el archivo extraído unos 4 GB. Reserva espacio adicional para el
 índice SQLite, los entornos y varios GB por modelo Ollama. Una GPU compatible con Ollama reduce los
-tiempos de inferencia. Los costos de la memoria corresponden al equipo descrito en su §4.1.2.
+tiempos de inferencia.
 
 ## Instalación
 
@@ -41,12 +40,13 @@ git clone --branch dev --recurse-submodules https://github.com/escmHEX/BMOPSO-CD
 cd BMOPSO-CD-gen-experiments
 ```
 
-EVOLMD, EVOLMD-MO y MESAP se obtienen como submódulos fijados a revisiones concretas. El instalador clona
-`dev` de BMOPSO-CD en `baselines/external/binary-mopso-cd`. El comparador muestra ese motor como
-**Binary MOPSO-CD**. La instalación del optimizador por separado solo se necesita si quieres trabajar
-con su CLI fuera del portal.
+Los submódulos incluyen EVOLMD, EVOLMD-MO y MESAP. El instalador clona también `dev` de BMOPSO-CD,
+que aparece como **Binary MOPSO-CD** en el comparador. Para usar la CLI fuera del portal, instala
+el motor por separado.
 
 ### 2. Preparar PPDB
+
+**Descarga automática con Kaggle**
 
 Para que el instalador descargue
 [PPDB 2.0 S-all desde Kaggle](https://www.kaggle.com/datasets/cudawarrior/ppdb-2-0-s-all), abre
@@ -64,13 +64,15 @@ Sigue la
 [guía de autenticación de Kaggle](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication)
 y guarda el token fuera del repositorio.
 
-Si ya tienes el archivo, puedes omitir la configuración de Kaggle. Extrae `ppdb-2.0-s-all` del
-[ZIP del dataset](https://www.kaggle.com/api/v1/datasets/download/cudawarrior/ppdb-2-0-s-all) y déjalo en
-`data/external/ppdb/ppdb-2.0-s-all`, sin extensión adicional.
+**Descarga manual**
 
-En una instalación limpia de Ubuntu 24.04 bajo WSL, la descarga directa de Kaggle devolvió
-`HTTP 404` y funcionó al usar `curl --http1.1 -4`. Si te ocurre, descarga y extrae el ZIP público
-desde la raíz del clon con estos comandos.
+Si descargas el ZIP público o ya tienes el archivo, omite la configuración del token.
+Extrae `ppdb-2.0-s-all` del
+[ZIP del dataset](https://www.kaggle.com/api/v1/datasets/download/cudawarrior/ppdb-2-0-s-all)
+y déjalo en `data/external/ppdb/ppdb-2.0-s-all`, sin extensión adicional.
+
+La descarga directa de Kaggle puede devolver `HTTP 404` en WSL. Para descargar y extraer el ZIP,
+ejecuta estos comandos desde la raíz del clon.
 
 ```bash
 mkdir -p data/external/ppdb
@@ -97,13 +99,9 @@ Si la cuenta no dispone de `sudo`, usa `bash scripts/install_ubuntu.sh --no-sudo
 
 **Windows PowerShell**
 
-Instala [Ollama para Windows](https://ollama.com/download/windows) y abre una nueva terminal.
-Ejecuta `ollama --version` para confirmar que el CLI está disponible. El instalador del portal
-reutiliza el servidor local en ejecución o inicia `ollama serve`.
-
-En Windows se comprobó [Ollama 0.40.21](https://github.com/ollama/ollama/releases/tag/v0.40.21) con
-`llama3.1:8b` y `gemma4:e4b`. La versión `0.30.10` usada en la memoria devolvió HTTP 500 al cargar
-la etiqueta actual de `gemma4:e4b`. Si ocurre ese error, actualiza Ollama y repite la prueba de Binary.
+Instala [Ollama 0.40.21 para Windows](https://github.com/ollama/ollama/releases/tag/v0.40.21) y abre
+una terminal nueva. Si `gemma4:e4b` devuelve `HTTP 500` con Ollama `0.30.10`, actualiza Ollama y
+reinicia el servicio. El instalador del portal reutiliza el servidor local o ejecuta `ollama serve`.
 
 ```powershell
 .\scripts\install_windows.ps1
@@ -147,9 +145,8 @@ verifica el entorno.
 .\.venv\Scripts\python.exe scripts\verify_install.py --base-url http://127.0.0.1:4173
 ```
 
-La verificación consulta el portal y los modelos de Ollama, realiza una llamada de chat, calcula una
-similitud con SBERT, comprueba los recursos de PPDB y revisa la disponibilidad de las estrategias y los
-cuatro comparadores. Para ejecutar el optimizador, sigue la
+El verificador revisa el portal, Ollama, SBERT, PPDB y la disponibilidad de las estrategias y los
+comparadores. Para ejecutar el optimizador, sigue la
 [primera corrida en el comparador](LLM/README.md#primera-corrida-en-el-comparador).
 Si falla al descargar o cargar un modelo, comprueba `ollama list`. Si la primera carga necesita
 más tiempo, aumenta el límite de la verificación con `--timeout 180`.
@@ -174,7 +171,7 @@ referencias.
   Los mensajes de diagnóstico quedan en `runs/server-daemon/`.
 - En Windows, `-RequireNvidiaOllama` activa la ruta especializada de CUDA para Ollama `0.30.10` y
   puede sustituir una instalación existente. Combínala con `-SkipOllamaInstall` para exigir que esa
-  versión ya esté instalada. Para las pruebas con los modelos actuales, sigue el flujo normal de Windows.
+  versión ya esté instalada.
 - Para el evaluador del portal también se puede usar LM Studio con modo `native` y base
   `http://127.0.0.1:1234`. El comparador de propuestas requiere Ollama en `http://127.0.0.1:11434`.
 
