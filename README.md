@@ -4,6 +4,7 @@ Portal local de la memoria para estudiar los componentes de BMOPSO-CD y comparar
 texto de referencia. El portal prepara las ejecuciones, llama a los programas de cada propuesta y reúne
 sus salidas y métricas. El [repositorio BMOPSO-CD](https://github.com/escmHEX/BMOPSO-CD/tree/dev)
 contiene el optimizador y su CLI para ejecutar o modificar el algoritmo directamente.
+La [guía de uso](LLM/README.md) describe las herramientas y las corridas de la memoria.
 
 ## Requisitos
 
@@ -148,92 +149,16 @@ verifica el entorno.
 
 La verificación consulta el portal y los modelos de Ollama, realiza una llamada de chat, calcula una
 similitud con SBERT, comprueba los recursos de PPDB y revisa la disponibilidad de las estrategias y los
-cuatro comparadores. Para ejecutar el optimizador, sigue la comparación reducida de abajo.
+cuatro comparadores. Para ejecutar el optimizador, sigue la
+[primera corrida en el comparador](LLM/README.md#primera-corrida-en-el-comparador).
 Si falla al descargar o cargar un modelo, comprueba `ollama list`. Si la primera carga necesita
 más tiempo, aumenta el límite de la verificación con `--timeout 180`.
 
-En **Calculadora de similitud coseno**, elige `all-MiniLM-L6-v2` y prueba dos frases en inglés para ver
-los vectores, la similitud y la distancia. En **Evaluador de plantillas LLM**, selecciona un modelo
-presente en `ollama list` y ejecuta una plantilla una vez. Con eso puedes probar ambos servicios antes de
-iniciar una comparación larga.
+## Uso del portal
 
-## Relación con la memoria
-
-| Sección de la memoria | Módulo del portal |
-| --- | --- |
-| §3, diseño de la propuesta | **Evaluador de plantillas LLM**, **Probar evaluación de soluciones** y **Estrategia de gen. de pob. inicial** permiten inspeccionar prompts, similitud y generación de la población inicial |
-| §4.2.1, selección de referencias | **Obtención de texto de referencia** combina filtrado por longitud, embeddings SBERT, agrupamiento y selección representativa sobre un TSV local |
-| §4.5, comparación final | **Comparador de propuestas** lanza las implementaciones y evalúa sus textos finales con métricas comunes |
-
-### Comparación final de la memoria
-
-1. En **Comparador de propuestas**, usa **Texto de referencia guardado** para cargar uno de estos tres
-   casos. Sus identificadores aparecen en [`data/reference_texts.json`](data/reference_texts.json).
-
-   | Orden en la memoria (§4.2.1) | Etiqueta en el portal | ID |
-   | --- | --- | --- |
-   | 1 | `BMOPSO-Ref1` | `bmopso-ref1-a14a75e8` |
-   | 2 | `Diego, EVOLMD-MO - Ref. 1` | `diego-evolmd-mo-ref-1` |
-   | 3 | `Diego, EVOLMD-MO - Ref. 3` | `diego-evolmd-mo-ref-3` |
-
-   Para la tercera referencia elige `Diego, EVOLMD-MO - Ref. 3`, que conserva la redacción de
-   la memoria, incluida la errata `udpated`. `Default - action center SMB` contiene una variante.
-
-2. Para una primera prueba, selecciona **Binary MOPSO-CD** y configura `N = 2`, `G = 1` y `K = 1`.
-   Asegúrate de que `llama3.1:8b` y `gemma4:e4b` estén disponibles para sus tareas. Usa `llama3.1:8b`
-   en **Modelo Ollama**. Ese selector define el modelo general y los modelos por tarea de Binary
-   se eligen en la configuración de su instancia. Al finalizar, revisa el resumen de la propuesta.
-3. Para seguir el diseño del §4.5, crea una corrida independiente por texto con **Binary MOPSO-CD**,
-   **EVOLMD** y **EVOLMD-MO**, `N = 100`, `G = 100` y **K repeticiones** = `3`. **Top K tabla**
-   controla cuántos resultados se muestran. MESAP se ofrece para exploración adicional.
-4. En **Configurar instancia** de Binary, comprueba que `experiment.frozen_components` contiene
-   solo `role` (condición **CT_A**) y deja desmarcado **Sin enrutamiento (heuristicas base)**.
-   Comprueba que las opciones `router.heuristics.*` conserven sus valores `true` de
-   `configs/default.yaml`.
-   Los valores de `mopso` de ese archivo coinciden con la Tabla 4.7 de la memoria (`alpha: 0.3`,
-   `c1: 1.25`, `c2: 1.75`, `archive_multiplier: 0.7`, `leader_tournament_size: 5`,
-   `omega_max: 0.9`, `omega_min: 0.4`, `p_tur_max: 0.08`, `p_tur_min: 0.02`).
-5. Usa el modo **Comparación justa (secuencial)** al analizar costos. Desactiva **Actualizar repos
-   antes de ejecutar** y registra las revisiones y los modelos utilizados. Conserva
-   `runs/comparator/<runId>/summary.json`, las salidas por repetición y el archivo que ofrece
-   **Descargar datos**.
-
-El comparador recalcula fidelidad y diversidad a partir de los textos generados con el mismo modelo
-SBERT. Conserva también los objetivos nativos por propuesta. Los valores de calidad actuales pueden
-variar respecto de las tablas de la memoria. Por ejemplo, el §4.2.2 describe 10 intervalos por eje para
-Unary Entropy y esta rama usa 5. La
-[guía de herramientas y métricas](LLM/README.md#comparador-de-propuestas) detalla el cálculo y la
-agregación que devuelve el portal.
-
-### Selección de nuevas referencias
-
-El catálogo versionado basta para repetir las corridas con los textos de la memoria. Para ejecutar
-**Obtención de texto de referencia**, selecciona un TSV UTF-8 con encabezados `tweetId` y `texto`. La
-ruta predeterminada es `data/external/covid19_tweets/hydrated/10k_data.tsv`. Puedes indicar otro archivo
-en el formulario.
-
-El [corpus COVID-19 de Lamsal en IEEE DataPort](https://doi.org/10.21227/781w-ef42) publica
-identificadores. Recuperar sus textos requiere acceso propio a la plataforma de origen y depende de la
-disponibilidad de cada publicación. Las pruebas de instalación usan las referencias ya incluidas.
-
-Si tienes los textos recuperados en `corpus.csv` con encabezados `tweetId,texto`, puedes preparar
-un TSV desde ese archivo local. Los siguientes comandos se ejecutan desde la raíz del repositorio.
-
-```bash
-# Ubuntu
-uv pip install --python .venv/bin/python -r requirements.dataset.txt
-.venv/bin/python scripts/build_lamsal_covid_corpus.py --filtered --quality --format tsv \
-  --cache-only --cache-source corpus.csv --output corpus.tsv
-```
-
-```powershell
-# Windows
-uv pip install --python .\.venv\Scripts\python.exe -r requirements.dataset.txt
-.\.venv\Scripts\python.exe scripts\build_lamsal_covid_corpus.py --filtered --quality --format tsv `
-  --cache-only --cache-source corpus.csv --output corpus.tsv
-```
-
-En el formulario del selector, indica `corpus.tsv` en la ruta del dataset.
+La [guía de uso del portal](LLM/README.md) explica para qué sirve cada módulo y cómo
+hacer una primera comparación, seguir el protocolo de la memoria o preparar nuevas
+referencias.
 
 ## Opciones de ejecución
 
