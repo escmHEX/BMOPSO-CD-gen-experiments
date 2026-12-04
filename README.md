@@ -30,8 +30,10 @@ tiempos de inferencia.
 ### 1. Clonar la rama `dev`
 
 En Windows, instala [Ollama 0.40.21](https://github.com/ollama/ollama/releases/tag/v0.40.21) antes
-de abrir PowerShell. Clona en una carpeta de ruta corta, como `C:\src`, para evitar que las rutas
-largas de Transformers impidan completar la instalación.
+de abrir PowerShell. Si usas el ZIP `ollama-windows-amd64.zip` de la misma versión, extrae su
+contenido, añade la carpeta al `PATH` de la sesión y ejecuta `ollama serve` en otra terminal que
+tenga la misma ruta. Clona en una carpeta con ruta física corta, como `C:\src`. Algunos
+instaladores resuelven la ruta original de una unidad creada con `subst`.
 
 ```bash
 git clone --branch dev --recurse-submodules https://github.com/escmHEX/BMOPSO-CD-gen-experiments.git
@@ -77,6 +79,17 @@ curl --http1.1 -4 -fsSL --retry 3 --output "$HOME/ppdb.zip" \
 python3 -m zipfile -e "$HOME/ppdb.zip" data/external/ppdb
 ```
 
+En Windows, descarga y extrae el ZIP en PowerShell desde la raíz del repositorio.
+
+```powershell
+$ppdbZip = Join-Path $env:TEMP 'ppdb.zip'
+curl.exe --http1.1 -4 -fsSL --retry 3 --output $ppdbZip `
+  https://www.kaggle.com/api/v1/datasets/download/cudawarrior/ppdb-2-0-s-all
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo descargar PPDB.' }
+New-Item -ItemType Directory -Force -Path .\data\external\ppdb | Out-Null
+tar.exe -xf $ppdbZip -C .\data\external\ppdb
+```
+
 Continúa con el paso 3. El instalador generará `data/turbulence/ppdb_index.sqlite` a partir del
 archivo local. El índice JSON para las pruebas de turbulencia del portal viene en el repositorio.
 
@@ -107,6 +120,8 @@ habilitar scripts únicamente para ese proceso, el comando es
 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install_windows.ps1`.
 
 Si `gemma4:e4b` devuelve `HTTP 500` con Ollama `0.30.10`, actualiza Ollama y reinicia el servicio.
+Si Ollama se queda en `discovering available GPUs`, cierra el servicio y sigue los pasos para
+[iniciarlo con Vulkan desactivado](https://github.com/escmHEX/BMOPSO-CD/blob/dev/README.md#2-iniciar-ollama-y-descargar-los-modelos).
 
 El instalador crea los entornos del portal y de los comparadores. También descarga los recursos de
 Python y los modelos de Ollama `llama3`, `llama3.1:8b` y `gemma4:e4b`. Si gestionas los modelos
