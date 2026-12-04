@@ -65,9 +65,21 @@ y guarda el token fuera del repositorio.
 
 Si ya tienes el archivo, puedes omitir la configuración de Kaggle. Extrae `ppdb-2.0-s-all` del
 [ZIP del dataset](https://www.kaggle.com/api/v1/datasets/download/cudawarrior/ppdb-2-0-s-all) y déjalo en
-`data/external/ppdb/ppdb-2.0-s-all`, sin extensión adicional. Ejecuta el instalador normalmente para que
-genere `data/turbulence/ppdb_index.sqlite` a partir de esa copia. `data/turbulence/ppdb_index.json` ya
-viene en el repositorio para las pruebas de turbulencia del portal.
+`data/external/ppdb/ppdb-2.0-s-all`, sin extensión adicional.
+
+En una instalación limpia de Ubuntu 24.04 bajo WSL, la descarga directa de Kaggle devolvió
+`HTTP 404` y funcionó al usar `curl --http1.1 -4`. Si te ocurre, descarga y extrae el ZIP público
+desde la raíz del clon con estos comandos.
+
+```bash
+mkdir -p data/external/ppdb
+curl --http1.1 -4 -fsSL --retry 3 --output "$HOME/ppdb.zip" \
+  https://www.kaggle.com/api/v1/datasets/download/cudawarrior/ppdb-2-0-s-all
+python3 -m zipfile -e "$HOME/ppdb.zip" data/external/ppdb
+```
+
+Continúa con el paso 3. El instalador generará `data/turbulence/ppdb_index.sqlite` a partir del
+archivo local. El índice JSON para las pruebas de turbulencia del portal viene en el repositorio.
 
 ### 3. Ejecutar el instalador
 
