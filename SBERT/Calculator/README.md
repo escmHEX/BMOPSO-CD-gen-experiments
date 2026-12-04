@@ -1,40 +1,47 @@
 # Calculadora SBERT
 
-Aplicación web estática para generar embeddings de dos textos y calcular similitud coseno y distancia coseno.
+Calculadora independiente para generar embeddings de dos textos y calcular similitud y distancia
+coseno en el navegador. Para inspeccionar el mismo runtime de embeddings que usa la evaluación
+de la memoria, utiliza **Calculadora de similitud coseno** en el [portal local](../../README.md).
 
 ## Modelos
 
-La aplicación permite seleccionar:
+La calculadora ofrece dos modelos.
 
 - `Xenova/all-MiniLM-L6-v2`, variante ONNX preparada para Transformers.js del modelo `sentence-transformers/all-MiniLM-L6-v2`.
 - `Xenova/gte-small`, variante ONNX preparada para Transformers.js del modelo `thenlper/gte-small`.
 
 Ambos generan embeddings densos de 384 dimensiones. En la aplicación, el pipeline se ejecuta con `feature-extraction`, `pooling: "mean"` y `normalize: true`.
 
-Cada texto se embebe de forma individual. Esto mantiene la calculadora consistente con el evaluador de plantillas: si copias exactamente el mismo target y candidato desde una tabla del evaluador, la similitud coseno debe coincidir.
+Cada texto se procesa de forma individual. La versión independiente carga modelos ONNX en el
+navegador. El portal ejecuta Sentence Transformers en Python y puede dar puntuaciones ligeramente
+diferentes para las mismas frases.
 
 ## Ejecución local
 
-Desde esta carpeta en Windows:
+Inicia un servidor HTTP en esta carpeta.
 
-```powershell
-py -m http.server 4173
+```bash
+python -m http.server 4174 --bind 127.0.0.1
 ```
 
-Luego abrir:
+Abre esta dirección en el navegador.
 
 ```text
-http://localhost:4173
+http://127.0.0.1:4174
 ```
 
-En entornos donde `python` esté en el `PATH`, el comando equivalente es `python -m http.server 4173`.
+En Windows, `py -m http.server 4174 --bind 127.0.0.1` es equivalente. Con el portal ya
+iniciado, también puedes abrir `http://127.0.0.1:4173/SBERT/Calculator/`.
 
-La primera ejecución descarga Transformers.js desde jsDelivr y el modelo seleccionado desde Hugging Face, por lo que requiere conexión a internet. Después, el navegador puede reutilizar su caché. Cada modelo se cachea por separado dentro del worker mientras la página sigue abierta.
+La primera ejecución descarga Transformers.js 4.2.0 desde jsDelivr y el modelo ONNX seleccionado
+desde Hugging Face. Requiere conexión a Internet. Para abrir la calculadora independiente basta
+con un servidor HTTP estático y un navegador con soporte de Web Workers.
 
 ## Cálculos
 
-- Similitud coseno: producto punto dividido por el producto de las normas de los embeddings.
-- Distancia coseno: `1 - similitud coseno`.
+- La similitud coseno divide el producto punto por el producto de las normas de los embeddings.
+- La distancia coseno se calcula como `1 - similitud coseno`.
 
 El cálculo se ejecuta en un Web Worker para mantener la interfaz responsiva mientras se carga el modelo o se generan los embeddings.
 

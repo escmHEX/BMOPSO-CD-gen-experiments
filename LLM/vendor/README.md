@@ -1,17 +1,13 @@
-# Vendor frontend libraries
+# Bibliotecas de la interfaz incluidas en el repositorio
 
 ## Apache ECharts
 
-- File: `echarts.min.js`
-- Version: `5.5.1`
-- Source: `https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js`
-- Purpose: interactive comparator charts.
+- Archivo `echarts.min.js`, versión `5.5.1`.
+- Se usa en los gráficos del comparador. [Origen](https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js).
 
 ## Choices.js
 
-- Files: `choices.min.js`, `choices.min.css`
-- Version: `10.2.0`
-- Source: `https://cdn.jsdelivr.net/npm/choices.js@10.2.0/public/assets/`
-- Purpose: polished select controls for proposal-specific CLI configuration.
+- Archivos `choices.min.js` y `choices.min.css`, versión `10.2.0`.
+- Se usa en los selectores de la configuración de las propuestas. [Origen](https://cdn.jsdelivr.net/npm/choices.js@10.2.0/public/assets/).
 
-Keep this file versioned so the comparator does not depend on an external CDN at runtime.
+El portal sirve estas copias locales para cargar los gráficos y los selectores del comparador.
